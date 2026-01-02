@@ -36,7 +36,12 @@ detECT_SERVER.EXE --port 5000
     "predict_config": {
         "iou": 0.3,
         "conf": 0.21,
-        "batch": 1
+        "batch": 1,
+        "imgsz": 1024,
+        "half": true,
+        "rect": true,
+        "augment": false,
+        "max_det": 300
     },
     "server_config": {
         "filt_and_delete_invalid_content": true,
@@ -44,7 +49,9 @@ detECT_SERVER.EXE --port 5000
         "valid_img_ext": [".jpg", ".png", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"],
         "dev_log_mode": false,
         "save_every_json_result": false,
-        "default_font_path": "logs/SimHei.ttf"
+        "default_font_path": "logs/SimHei.ttf",
+        "use_high_fidelity_model": false,
+        "high_fidelity_model_classes": ["沟链藻", "圆筛藻", "舟形藻", "小环藻", "双眉藻", "异极藻", "菱形藻"]
     }
 }
 ```
@@ -54,12 +61,16 @@ detECT_SERVER.EXE --port 5000
 - `CLASS_MAPPING`: 模型所使用的类别映射, **此参数允许用户通过请求体覆盖.** 。
 - `predict_config`: 模型预测的配置参数, **此参数允许用户通过请求体覆盖.** 当请求体中没有此字段, 则使用此文件中定义的默认值。
 - `server_config`: 服务器的配置参数。
+  - `high_scale_model_type`: 高倍分类模型的骨干网络类型，可选值：`mobilenetv2`、`resnet18`、`resnet34`、`resnet50`、`resnet101`、`resnet152`、`vgg11`、`vgg13`、`vgg16`、`vgg11_bn`、`vgg13_bn`、`vgg16_bn`、`vit_b_16`、`swin_transformer_tiny`、`swin_transformer_small`、`swin_transformer_base`。默认为 `resnet50`。**注意：高倍模型会自动使用与低倍模型相同的设备（GPU/CPU）。**
+  - `high_scale_input_shape`: 高倍模型所使用Resize大小, 默认为[512, 512].
   - `check_and_delete_residual_tmp`: 是否在服务器每次启动时, 检查是否有残留的缓存文件或文件夹, 并删除这些文件或文件夹。
   - `filt_and_delete_invalid_content`: 当请求方式是文件夹时, 是否对所请求的文件夹按照 `valid_img_ext`白名单进行过滤, 并删除白名单外的文件, 服务器使用直接删除而非过滤非法内容的方式, 是为了极致地加快检测速度, 避免dataloader初始化输入列表带来的大量时间开销。**所以注意: 强烈建议开启此功能, 避免模型对文件夹中非图片文件进行检测, 并且服务器将会删除非白名单的文件/目录, 请务将无关的重要文件保存在请求检测的目录中, 正常请求过程中也不应该请求非法内容。总之当开启此功能时, 前端程序需要为数据安全负责。**
   - `valid_img_ext`: 白名单, 即允许处理的图像文件扩展名。
   - `dev_log_mode`: 是否启用开发者日志模式, 关闭后服务器将使用更加美观的控制台输出方式, 建议设为 `false`。
   - `save_every_json_result`: 是否保存每个请求的JSON结果, 建议设为为 `false`, 因为模型的检测速度甚至与磁盘io速度相当, 如果大规模输入场景下开启此功能将严重拖慢服务器运行速度。
   - `default_font_path`: 默认的字体文件路径, 默认为 `logs/SimHei.ttf`。用户可以自行使用其他的字体文件路径, 服务器会自行检查该文件路径是否正确且是否支持中文显示, 如果不支持, 服务器会自动查找本机字体作为默认字体。
+  - `use_high_fidelity_model`: 这是一个临时的测试用逻辑, 当此字段为true时, 低倍模型将使用高精度模型的类别进行映射, 但是检测时使用的权重文件必须由于为高精度模型, 作为临时的行为, 服务器不会进行模型权重文件是否为正确的高精度模型的检查, 需要测试人员自行保证。
+  - `high_fidelity_model_classes`: 高精度模型所使用的类别映射。
 
 注意: 上述配置文件仅在服务器初始化时加载, 如果需要更改配置文件, 请修改该文件并重新启动服务器。
 
